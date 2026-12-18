@@ -1,0 +1,10 @@
+[Unit]
+Description=L1 PICO PC Service
+[Service]
+User=ROBOT_USER
+WorkingDirectory=/opt/apps/roboticsservice
+Environment=LD_LIBRARY_PATH=/opt/apps/roboticsservice:/opt/apps/roboticsservice/lib:/opt/apps/roboticsservice/SDK/x64
+Environment=QT_QPA_PLATFORM=offscreen QT_PLUGIN_PATH=/opt/apps/roboticsservice/plugins
+ExecStart=/opt/apps/roboticsservice/RoboticsServiceProcess
+Restart=on-failure
+RestartSec=3

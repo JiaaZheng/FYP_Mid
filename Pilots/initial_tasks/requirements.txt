@@ -1,0 +1,9 @@
+mujoco==3.3.7
+numpy==2.5.5
+scipy==1.18.1
+av==19.0.2
+Pillow==13.0.0
+mlx==0.29.3
+mlx-metal==0.29.3
+sentencepiece==0.2.3
+safetensors==0.8.0

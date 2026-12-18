@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -eu
+app=$(cd "$(dirname "$0")/.." && pwd)
+unit=l1-joint-readback
+if ! systemctl --user is-active --quiet "$unit"; then
+    systemd-run --user --quiet --collect --unit="$unit" \
+        --property=KillMode=mixed --property=TimeoutStopSec=6 "$app/feedback/run-session"
+fi
+for attempt in {1..25}; do
+    if python3 -c 'import json,sys,time; d=json.load(open(sys.argv[1]));sys.exit(0 if d["status"]=="live" and 0<=time.time()-d["wall"]<1 else 1)' "$app/viewer/feedback.json" 2>/dev/null; then
+        echo "双臂只读反馈在线，会话最长 15 分钟。"
+        exit 0
+    fi
+    sleep .2
+done
+journalctl --user -u "$unit" -n 8 --no-pager >&2
+exit 1

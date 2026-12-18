@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+pkg=$(dirname "$(realpath "$0")")/../../tmux-pkg/extracted
+export LD_LIBRARY_PATH="$pkg/usr/lib/x86_64-linux-gnu:$pkg/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec "$pkg/usr/bin/tmux" "$@"

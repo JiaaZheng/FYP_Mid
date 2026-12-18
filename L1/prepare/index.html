@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>L1 · 机械臂遥操作</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1118;--panel:#121d28;--line:#283847;--text:#e5edf4;--muted:#91a6b9;--accent:#55e6c1;--warn:#ffbe6b;--red:#ff7b87}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Microsoft YaHei",sans-serif}main{max-width:1250px;margin:auto;padding:28px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}.brand{font-size:24px;font-weight:650;letter-spacing:.02em}.brand small{font-weight:400;font-size:14px;color:var(--muted);margin-left:14px}.badge{font-size:13px;border:1px solid var(--line);border-radius:20px;padding:6px 12px;color:var(--muted)}.badge.real{color:var(--warn);border-color:#665134}.badge.sim{color:var(--accent)}.layout{display:grid;grid-template-columns:minmax(320px,.85fr) minmax(450px,1.4fr);gap:20px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:20px}h2{margin:0 0 16px;font-size:17px;font-weight:600}p{margin:10px 0}.muted{color:var(--muted);font-size:13px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}button,select{font:inherit;min-height:42px;border:1px solid var(--line);border-radius:8px;background:#1b2a38;color:var(--text);padding:8px 14px}button{cursor:pointer;touch-action:none;user-select:none}button:hover:enabled{border-color:var(--accent)}button:disabled{opacity:.4;cursor:default}.primary{background:var(--accent);color:#082b24;border-color:transparent;font-weight:650}.stop{background:#5c2832;border-color:#8c414e;color:#ffe8ec;font-weight:650}.wide{width:100%}.check{display:flex;gap:10px;align-items:flex-start;font-size:13px;margin:16px 0;color:#c4d3e0}.check input{margin-top:5px;accent-color:var(--accent)}.status{display:flex;align-items:center;gap:8px;font-size:16px}.dot{width:9px;height:9px;border-radius:50%;background:#7d91a2}.dot.on{background:var(--accent);box-shadow:0 0 10px #55e6c144}.note{min-height:45px}.error{color:var(--red);font-size:13px;min-height:20px;overflow-wrap:anywhere}.key{display:inline-block;border:1px solid #425463;border-bottom-width:3px;border-radius:5px;padding:0 6px;font-size:12px;color:#d7e3ed}.joint{display:grid;grid-template-columns:68px 1fr 85px 40px;gap:10px;align-items:center;padding:12px 10px;border-top:1px solid var(--line);cursor:pointer;border-radius:6px}.joint.selected{background:#1d3b3b;box-shadow:inset 3px 0 var(--accent)}.joint:first-child{border-top:0}.joint strong{font-size:14px}.joint .number{text-align:right;font-variant-numeric:tabular-nums;font-family:ui-monospace,monospace;font-size:14px}.joint progress{width:100%;height:7px;accent-color:var(--accent)}.joint .unit{font-size:11px;color:var(--muted)}.jog{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}.jog button{font-size:21px;min-height:65px;background:#203b3b;border-color:#386664}.jog button.active{background:var(--accent);color:#092b25}.subrow{display:flex;justify-content:space-between;align-items:center;gap:10px}.legend{display:flex;gap:18px;color:var(--muted);font-size:12px}.legend b{display:inline-block;width:14px;height:3px;vertical-align:middle;background:var(--accent);margin-right:6px}.legend .target{background:#ffbe6b}.view{background:#0c1720;border:1px solid var(--line);border-radius:9px;margin-top:12px;overflow:hidden}.view svg{display:block;width:100%;height:auto;max-height:260px}footer{font-size:12px;color:var(--muted);margin-top:8px}.summary{font:12px ui-monospace,monospace;color:var(--muted);margin:10px 0 0}.selected-title{font-size:18px}.warn{color:var(--warn)}@media(max-width:850px){header{flex-direction:column;align-items:flex-start;gap:10px}main{padding:16px}.layout{grid-template-columns:1fr}.brand small{display:block;margin:3px 0 0}.panel{padding:18px}.joint{grid-template-columns:58px 1fr 78px 35px}}button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+</style>
+<main>
+<header><div class="brand">L1 <span style="color:var(--accent)">/</span> 机械臂遥操作<small>键盘与鼠标 · 关节点动</small></div><span id="mode" class="badge">连接服务中</span></header>
+<p id="mode-explanation" class="muted" role="status">正在确认控制模式……</p>
+<div class="layout">
+<section>
+<div class="panel">
+<h2>01　连接与接管</h2>
+<div class="row"><select id="side" aria-label="选择手臂"><option value="right">右臂 · can1</option><option value="left">左臂 · can0</option></select><button id="connect">连接反馈</button></div>
+<p class="muted">连接只读取状态；接管使用当前实测角度，不执行回零。</p>
+<label class="check"><input id="clear" type="checkbox"><span>机械臂周围无人员与障碍，现场有人可立即按下机身急停。</span></label>
+<button id="enable" class="primary wide" disabled>接管当前姿态</button>
+<div class="row"><button id="prepare-home" disabled>进入仿真预备姿态</button><button id="return-takeover" disabled>返回接管姿态</button></div>
+<p class="status"><span id="dot" class="dot"></span><strong id="phase">等待服务</strong></p>
+<p id="note" class="muted note"></p><div id="error" class="error" role="alert"></div>
+<button id="reclaim" class="wide" hidden>恢复本页控制（保持当前姿态）</button>
+<p id="fault-status" class="error" role="status"></p>
+<button id="recover" class="wide" hidden>现场检查完成，重新同步静止姿态</button>
+</div>
+<div class="panel">
+<div class="subrow"><h2 style="margin:0">02　<span id="selected" class="selected-title">J1</span> 点动</h2><select id="speed" aria-label="点动速度"><option value=".02">慢速 0.02 rad/s</option><option value=".04">常速 0.04 rad/s</option><option value=".08">最高 0.08 rad/s</option></select></div>
+<div class="jog"><button id="minus" disabled aria-label="按住负向点动">− 按住</button><button id="plus" disabled aria-label="按住正向点动">+ 按住</button></div>
+<p class="muted"><span class="key">1–7</span> 选关节，按住 <span class="key">Shift</span> + <span class="key">←</span> / <span class="key">→</span> 点动。松开停止运动。</p>
+<button id="pause" class="stop wide">停止运动并保持支撑　Space</button>
+<p class="muted">这是软件停止。紧急情况请按机身急停。</p>
+</div>
+<div class="panel">
+<h2>03　结束操作</h2>
+<button id="lower" class="wide" disabled>缓慢落臂并失能</button>
+<label class="confirm"><input id="supported" type="checkbox">整条手臂已可靠托住，失能后不会跌落，且有人可按急停</label>
+<button id="release-supported" class="wide" disabled>已托住，保持当前姿态失能并释放控制权</button>
+<p id="release-status" class="muted" role="status"></p>
+<p class="muted">先规划到接近自然下垂的位置，再检查稳定、逐步撤去支撑。页面关闭或断线只会停止运动并保持支撑。</p>
+</div>
+</section>
+<section>
+<div class="panel">
+<div class="row"><h2 style="margin:0;flex:1">七轴实时反馈</h2><select id="angle-unit" aria-label="角度显示单位"><option value="rad">弧度 rad</option><option value="deg">角度 °</option></select><span id="fresh" class="badge">无反馈</span></div>
+<div class="subrow muted" style="margin:14px 10px 8px"><span>关节 / 操作范围</span><span>实测角度</span></div>
+<div id="joints"></div>
+<div class="legend" style="margin-top:18px;flex-wrap:wrap"><span><b></b>实测姿态</span><span><b class="target"></b>指令姿态</span><span id="preview-legend" hidden><b style="background:#bb9bff"></b>预览姿态</span></div>
+<div class="view"><svg id="view" viewBox="0 0 650 255" role="img" aria-label="机械臂侧面姿态投影"><defs><pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M 50 0 L 0 0 0 50" fill="none" stroke="#223441" stroke-width=".7"/></pattern></defs><rect width="650" height="255" fill="url(#grid)"/><line x1="0" y1="235" x2="650" y2="235" stroke="#49616e"/><text x="16" y="22" fill="#91a6b9" font-size="12">侧视图 · 模型估算</text><text x="510" y="248" fill="#91a6b9" font-size="12">前方 +X →</text><polyline id="target-path" fill="none" stroke="#ffbe6b" stroke-width="2" stroke-dasharray="5 5"/><polyline id="actual-path" fill="none" stroke="#55e6c1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><g id="markers"></g></svg></div>
+<p id="tcp" class="summary">TCP　—</p>
+<p id="joint-diagnostics" class="summary">选中轴　—</p>
+<p class="muted">点选上方任一关节即可操作。侧视图仅供参考；系统不检测手臂与躯干或现场障碍的碰撞。</p>
+</div>
+<div id="studio-panel" class="panel" hidden>
+<div class="subrow"><h2 style="margin:0">本地动作工作台</h2><span class="badge sim">模拟专用</span></div>
+<p id="studio-note" class="muted" role="status">保存姿态、录制动作并预览回放。</p>
+<label class="muted" for="pose-name">姿态名称</label>
+<div class="row"><input id="pose-name" class="studio-input grow" maxlength="40" placeholder="例如：右臂观察姿态"><button id="save-current">保存实测</button></div>
+<div id="pose-editor" class="pose-editor"></div>
+<div class="row"><button id="fill-current">从实测填入</button><button id="preview-edited">预览编辑角度</button><button id="save-edited">保存编辑姿态</button></div>
+<p class="muted">编辑与紫色虚线只用于预览。模拟执行需另外点击。</p>
+<label class="muted" for="saved-pose">已保存姿态</label>
+<div class="row"><select id="saved-pose" class="grow" aria-label="已保存姿态"></select></div>
+<div class="row"><button id="preview-pose">预览姿态</button><button id="play-pose">模拟执行姿态</button><button id="delete-pose">删除姿态</button></div>
+<hr class="studio-separator">
+<label class="muted" for="record-name">动作名称</label>
+<div class="row"><input id="record-name" class="studio-input grow" maxlength="40" placeholder="例如：腕部点动示教"><button id="record-start">开始录制</button><button id="record-stop">停止并保存</button></div>
+<p id="record-state" class="muted">未在录制 · 每段最长两分钟</p>
+<button id="draft-export" hidden>导出录制草稿</button>
+<label class="muted" for="saved-recording">已保存录制</label>
+<select id="saved-recording" class="wide" aria-label="已保存录制"></select>
+<div class="row"><button id="load-recording">载入回放预览</button><button id="replay-toggle">播放预览</button><button id="delete-recording">删除录制</button></div>
+<input id="replay-time" class="wide" type="range" min="0" max="1" value="0" step=".01" aria-label="录制回放时间轴">
+<p id="replay-info" class="muted">回放只移动紫色预览线，不改变当前模拟控制目标。</p>
+<hr class="studio-separator">
+<div class="row"><button id="library-export">导出资料 JSON</button><button id="library-import">导入资料 JSON</button><button id="demo-import">载入离线示例</button><input id="library-file" type="file" accept="application/json,.json" hidden></div>
+</div>
+<footer>仅控制选中手臂的七个关节；夹爪、底盘保持独立。未使用 VR 或 ROS2 自动回零启动流程。</footer>
+</section>
+</div>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const client=crypto.randomUUID();
+let seq=0, token='', state=null, axis=0, pointerDirection=0, shift=false, keyDirection=0, lastStateAt=0, polling=false,gesture='',networkError=false,previousMode=null;
+const labels={preparing:'预备姿态过渡中',idle:'未连接',connecting:'连接反馈中',connected:'已连接 · 未接管',holding:'保持当前姿态',jogging:'关节点动中',lowering:'缓慢落臂中',settling:'等待姿态稳定',releasing:'逐步撤去支撑',fault_holding:'故障 · 保持支撑',feedback_error:'反馈异常',pose_playback:'模拟姿态执行中'};
+for(let i=0;i<7;i++){
+ const row=document.createElement('div'); row.className='joint'; row.id='joint-'+i;row.tabIndex=0;row.setAttribute('role','button');row.setAttribute('aria-label','选择关节 J'+(i+1));
+ row.innerHTML=`<strong>J${i+1} <span class="key">${i+1}</span></strong><progress max="1" value=".5"></progress><span class="number">—</span><span class="unit">rad</span>`;
+ row.onclick=()=>selectAxis(i);row.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();selectAxis(i)}};$('joints').appendChild(row);
+}
+function error(message){$('error').textContent=message||''}
+function own(){return state&&state.armed&&state.owner===client}
+function available(){return own()&&state.feedback_fresh&&!state.fault&&!['preparing','lowering','settling','releasing','pose_playback'].includes(state.phase)&&performance.now()-lastStateAt<500}
+async function command(action,extra={}){
+ if(!token)throw Error('服务尚未连接');
+ let response;try{response=await fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json','X-L1-Token':token},body:JSON.stringify({action,client,seq:++seq,...extra}),signal:AbortSignal.timeout(5000)});}catch(e){networkError=true;throw Error('与服务的连接中断；输入已清除，恢复后请重新按键。')}
+ const body=await response.json();if(!response.ok)throw Error(body.error||'请求失败');return body;
+}
+async function perform(action,extra={}){try{error('');await command(action,extra);await poll()}catch(e){error(e.message)}}
+function clearInputs(){pointerDirection=0;keyDirection=0;shift=false;gesture='';$('minus').classList.remove('active');$('plus').classList.remove('active')}
+function stop(){clearInputs();if(token)command('pause').catch(e=>error(e.message))}
+function selectAxis(i){if(axis!==i)stop();axis=i;$('selected').textContent='J'+(i+1);for(let k=0;k<7;k++)$('joint-'+k).classList.toggle('selected',k===i)}
+function hold(button,direction){
+ button.addEventListener('pointerdown',e=>{if(!available())return;e.preventDefault();button.setPointerCapture(e.pointerId);pointerDirection=direction;keyDirection=0;gesture=crypto.randomUUID();button.classList.add('active');heartbeat()});
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(event,()=>{if(pointerDirection===direction){stop()}});
+}
+hold($('minus'),-1);hold($('plus'),1);
+window.addEventListener('keydown',e=>{
+ if(e.code==='Space'){if((!state?.armed&&e.target.type==='checkbox')||(state?.mode==='simulation'&&e.target.type==='text'))return;e.preventDefault();stop();return}
+ if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
+ if(/^[1-7]$/.test(e.key)){selectAxis(Number(e.key)-1);return}
+ if(e.key==='Shift'){shift=true;return}
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+  e.preventDefault();if(!available()||!e.shiftKey||e.repeat)return;shift=true;keyDirection=e.key==='ArrowLeft'?-1:1;pointerDirection=0;gesture=crypto.randomUUID();heartbeat();
+ }
+});
+window.addEventListener('keyup',e=>{if(['Shift','ArrowLeft','ArrowRight'].includes(e.key))stop()});
+window.addEventListener('blur',stop);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+window.addEventListener('pagehide',()=>{
+ clearInputs();if(token)fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json','X-L1-Token':token},body:JSON.stringify({action:'pause',client,seq:++seq}),keepalive:true}).catch(()=>{});
+});
+$('connect').onclick=()=>perform('connect',{side:$('side').value});
+$('enable').onclick=()=>perform('enable',{workspace_clear:$('clear').checked});
+$('recover').onclick=()=>perform('recover',{workspace_clear:$('clear').checked});
+$('reclaim').onclick=()=>{clearInputs();perform('reclaim_owner',{workspace_clear:$('clear').checked})};
+$('release-supported').onclick=()=>{clearInputs();perform('release_supported',{support_confirmed:$('supported').checked})};
+$('supported').onchange=render;
+$('pause').onclick=stop;
+for(const [id,action] of [['prepare-home','prepare_home'],['return-takeover','return_takeover']]){
+ $(id).onclick=()=>{clearInputs();perform(action,{side:state.side})};
+}
+$('lower').onclick=()=>{clearInputs();perform('lower')};
+$('clear').onchange=render;
+$('speed').onchange=stop;
+let heartbeatBusy=false;
+async function heartbeat(){
+ if(heartbeatBusy||!own())return;heartbeatBusy=true;
+ const direction=available()?(pointerDirection||(shift?keyDirection:0)):0;
+ try{if(!direction)await command('heartbeat');else await command('input',{axis:direction?axis:null,direction,speed:Number($('speed').value),deadman:!!direction,gesture})}
+ catch(e){clearInputs();if(!e.message.includes('过期'))error(e.message)}
+ finally{heartbeatBusy=false}
+}
+function svgPoints(pose){return pose?pose.points.map(p=>`${170+p[0]*280},${235-p[2]*280}`).join(' '):''}
+function render(){
+ if(!state)return;
+ const real=state.mode==='robot';$('mode').className='badge '+(real?'real':'sim');$('mode').textContent=real?'实机模式':'模拟模式 · 不连接电机';
+ $('mode-explanation').textContent=real?'当前页面连接真实机械臂；接管后将向所选手臂发送控制指令。自动落臂收尾仍待修复。':'当前页面为模拟模式，操作不会驱动真实机器人。实机请使用单独的“连接实机”启动入口。';
+ if(previousMode!==state.mode){$('clear').checked=!real;$('supported').checked=false;previousMode=state.mode;clearInputs()}
+ $('clear').closest('label').style.display=real?'flex':'none';
+ $('enable').textContent=real?'接管当前姿态':'启动模拟控制';$('connect').textContent=real?'连接反馈':'连接模拟模型';
+ $('phase').textContent=labels[state.phase]||state.phase;$('note').textContent=state.note;$('dot').classList.toggle('on',state.armed);
+ $('fresh').textContent=state.feedback_fresh?'七轴反馈正常':'无新鲜反馈';$('fresh').style.color=state.feedback_fresh?'var(--accent)':'var(--warn)';
+ $('side').disabled=state.armed;$('connect').disabled=state.armed||state.phase==='connecting';
+ $('enable').disabled=state.armed||!state.feedback_fresh||!$('clear').checked;
+ const canPrepare=own()&&state.phase==='holding'&&state.feedback_fresh&&!state.fault;
+ $('prepare-home').disabled=$('return-takeover').disabled=!canPrepare;
+ $('minus').disabled=$('plus').disabled=!available();
+ $('lower').disabled=!own()||!!state.fault||['preparing','lowering','settling','releasing','pose_playback'].includes(state.phase);
+ $('recover').hidden=!state.fault||!own();$('recover').disabled=!state.feedback_fresh||!$('clear').checked;
+ if(state.owner&&state.owner!==client)$('note').textContent+='（控制权在另一页面）';
+ $('reclaim').hidden=!state.armed||!state.owner||own();
+ $('reclaim').disabled=!state.feedback_fresh||!$('clear').checked||(state.client_age??0)<2;
+ $('reclaim').title=(state.client_age??0)<2?'原控制页面仍在线；关闭原页后等待 2 秒':'恢复控制权，不恢复动作';
+ $('release-supported').disabled=!own()||!state.feedback_fresh||!$('supported').checked||state.phase==='releasing';
+ if(!state.armed)$('supported').checked=false;
+ $('release-status').textContent=state.armed?(state.phase==='releasing'?`正在撤力 ${Math.round((state.release_progress||0)*100)}%；尚未释放，请保持可靠支撑`:'仍在支撑，尚未释放。托住后可使用上方撤力入口；当前仅支持接近自然下垂的姿态。'):'未接管；可连接反馈、再次接管或切换手臂。';
+ $('fault-status').textContent=state.fault?state.fault+'；仍在支撑，尚未释放':(state.fault_details?'上次保护记录：'+state.fault_details.message+'。当前状态以上方提示为准。':'');
+ for(let i=0;i<7;i++){
+  const row=$('joint-'+i), q=state.positions?.[i], lim=state.limits[i];
+  row.querySelector('.number').textContent=q===undefined||q===null?'—':q.toFixed(4);
+  row.querySelector('progress').value=(q===undefined||q===null)?0.5:Math.max(0,Math.min(1,(q-lim[0])/(lim[1]-lim[0])));
+  row.title=`操作范围 ${lim[0].toFixed(2)} ~ ${lim[1].toFixed(2)} rad`;
+ }
+ $('actual-path').setAttribute('points',svgPoints(state.pose));$('target-path').setAttribute('points',svgPoints(state.target_pose));
+ $('markers').innerHTML=state.pose?state.pose.points.map((p,i)=>`<circle cx="${170+p[0]*280}" cy="${235-p[2]*280}" r="${i===axis?6:3}" fill="${i===axis?'#fff':'#55e6c1'}"/>`).join(''):'';
+ $('tcp').textContent=state.pose?'TCP [m]　'+state.pose.tcp.map(v=>v.toFixed(3)).join('　'):'TCP　—';
+}
+async function poll(){
+ if(polling)return;polling=true;
+ try{const r=await fetch('/api/state',{cache:'no-store',signal:AbortSignal.timeout(2000)});if(!r.ok)throw Error('服务响应异常');const s=await r.json();token=s.token;state=s;lastStateAt=performance.now();if(networkError){error('');networkError=false}render()}
+ catch(e){networkError=true;clearInputs();$('phase').textContent='服务连接中断';$('minus').disabled=$('plus').disabled=$('enable').disabled=true;error('无法连接服务。输入已清除；机器人端将冻结运动并保留支撑。')}
+ finally{polling=false}
+}
+selectAxis(0);poll();setInterval(poll,200);setInterval(heartbeat,100);
+</script>
+<script src="/studio.js"></script>
+</html>

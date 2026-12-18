@@ -1,0 +1,18 @@
+#!/bin/bash
+set -eu
+# Installed root-owned. Fixed interfaces and USB ports of this miniPC only.
+for entry in 'can0:3-1.1:1.0' 'can1:3-1.2:1.0'; do
+  bus=${entry%%:*}
+  device=${entry#*:}
+  for ((i=0; i<80; i++)); do [[ -e /sys/class/net/$bus/device ]] && break; sleep .25; done
+  [[ $(basename "$(readlink -f "/sys/class/net/$bus/device")") == "$device" ]]
+done
+for bus in can0 can1; do
+  if ! /usr/sbin/ip -o link show "$bus" | grep -Eq '<([^>]*,)?UP(,|>)'; then
+    /usr/sbin/ip link set dev "$bus" type can bitrate 1000000 dbitrate 5000000 fd on
+    /usr/sbin/ip link set dev "$bus" up
+  fi
+  details=$(/usr/sbin/ip -details link show "$bus")
+  grep -Eq 'bitrate 1000000([[:space:]]|$)' <<<"$details"
+  grep -Eq 'dbitrate 5000000([[:space:]]|$)' <<<"$details"
+done

@@ -1,0 +1,12 @@
+[Unit]
+Description=L1 PICO terminal collection using the factory hardware node
+ConditionPathExists=/run/l1-vendor-boot/ready
+
+[Service]
+Type=simple
+RuntimeDirectory=l1-vendor-session
+RuntimeDirectoryMode=0700
+Environment=PICO_SERIAL=YOUR_PICO_SERIAL
+Environment=LD_LIBRARY_PATH=/opt/apps/roboticsservice/SDK/x64
+Environment=OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1
+ExecStart=/bin/bash -c 'source /opt/ros/humble/setup.bash && exec /usr/bin/python3 /home/ROBOT_USER/FYP/l1-vendor-current/L1/real_teleop/vendor_main.py'

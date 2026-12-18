@@ -1,0 +1,1 @@
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="2d40", ATTR{idProduct}=="00b7", ATTR{serial}=="YOUR_PICO_SERIAL", GROUP="plugdev", MODE="0660"

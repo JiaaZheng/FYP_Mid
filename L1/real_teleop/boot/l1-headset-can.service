@@ -1,0 +1,10 @@
+[Unit]
+Description=L1 validated left and right CAN ports
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+CapabilityBoundingSet=CAP_NET_ADMIN
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ExecStart=/usr/local/libexec/l1-headset-prepare-can

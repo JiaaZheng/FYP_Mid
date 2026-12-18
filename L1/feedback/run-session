@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Run as a transient user service. Only claim interfaces that are initially down.
+set -eu
+cd "$(dirname "$0")/.."
+exec 9>feedback/session.lock
+flock -n 9 || { echo '只读会话已在运行'; exit 1; }
+for unit in start_robot xarm_collect xarm-collect; do
+    if systemctl is-active --quiet "$unit"; then echo "$unit 正在运行"; exit 1; fi
+done
+for table in /proc/net/can/rcvlist_*; do
+    if grep -Eq '^[[:space:]]*(can0|can1|any)[[:space:]]' "$table"; then echo 'CAN 已有监听进程'; exit 1; fi
+done
+for pair in 'can0 3-1.1' 'can1 3-1.2'; do
+    read -r name port <<< "$pair"
+    test "$(basename "$(readlink -f "/sys/class/net/$name/device")")" = "$port:1.0"
+    test "$(cat "/sys/class/net/$name/operstate")" = down
+done
+owned=()
+worker=""
+cleanup() {
+    if [[ -n "$worker" ]]; then
+        kill -TERM "$worker" 2>/dev/null || true
+        wait "$worker" 2>/dev/null || true
+    fi
+    for name in "${owned[@]}"; do
+        if grep -Eq "^[[:space:]]*($name|any)[[:space:]]" /proc/net/can/rcvlist_*; then
+            echo "$name 已有其他使用者，保留接口状态" >&2
+        else
+            sudo -n /usr/sbin/ip link set "$name" down || echo "$name 关闭失败" >&2
+        fi
+    done
+}
+trap cleanup EXIT
+trap 'exit 0' TERM INT
+for name in can0 can1; do
+    sudo -n /usr/sbin/ip link set "$name" type can bitrate 1000000 dbitrate 5000000 fd on
+    owned+=("$name")
+    sudo -n /usr/sbin/ip link set "$name" up
+done
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+# The reader only needs CAN. It receives no targets from web/PICO processes.
+timeout --foreground --signal=TERM --kill-after=3 900 .venv/bin/python -u feedback/readback.py &
+worker=$!
+status=0
+wait "$worker" || status=$?
+worker=""
+if [[ "$status" != 124 ]]; then exit "$status"; fi

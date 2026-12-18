@@ -1,0 +1,19 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>L1 与 G1 · 双臂遥操对比</title>
+<style>
+*{box-sizing:border-box}body{background:#f0f3ef;color:#18372e;font:15px system-ui,sans-serif;margin:0}main{max-width:1550px;margin:auto;padding:20px clamp(12px,3vw,50px)}h1{font-size:25px;margin:0 0 18px}h2{font-size:17px;margin:0}a{color:inherit}nav,section,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}button{font:inherit;color:#1a493b;background:white;padding:7px 13px;border:1px solid #aabfb5;border-radius:7px;cursor:pointer}button[aria-pressed=true]{background:#194a3d;color:white}article{min-width:0;background:white;border:1px solid #cbd8ce;border-radius:12px;overflow:hidden}section{padding:13px 16px;justify-content:space-between}section span,footer,p{font-size:13px;color:#476057}#views{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}iframe{width:100%;height:clamp(330px,57vh,720px);border:0;display:block}footer{min-height:42px}input{width:min(36vw,470px)}[hidden]{display:none!important}@media(max-width:670px){#views{grid-template-columns:1fr}iframe{height:35vh}}
+</style><main><h1>L1 与 G1 双臂遥操对比</h1><nav><button id="live" aria-pressed="true">实时 PICO</button><button id="test" aria-pressed="false">同轨迹回放</button></nav>
+<div id="views"><article><section><h2><a href="/pico.html" target="_blank">L1</a></h2><span>MuJoCo · 夹爪中心</span></section><iframe title="L1 仿真" src="/pico.html?embed"></iframe></article><article><section><h2><a href="/g1/" target="_blank">G1 ALOHA</a></h2><span>GR00T WBC · 手腕</span></section><iframe title="G1 仿真" src="/g1/?embed"></iframe></article></div>
+<footer id="controls" hidden><button id="play">暂停</button><input id="seek" type="range" min="0" max="1" value="0" aria-label="回放进度"><output id="phase"></output></footer>
+<p id="hint">校准时按左菜单＋左扳机＋左握把，松开后按左菜单＋右握把启停。两台模型使用同一手柄输入，各自采用本机型的初始肩角。</p></main>
+<script>
+const el=id=>document.getElementById(id), frames=[...document.querySelectorAll("iframe")];
+let replay=false,playing=false,index=0,rows=null,timer=null;
+function display(){for(const f of frames)f.contentWindow.postMessage({view:"arm-compare",index:replay?index:null},location.origin);
+ if(replay&&rows){el("seek").value=index;el("phase").textContent=({start:"起点",out:"右手前伸",turn:"侧移、转腕",in:"收回",hold:"手停在起点"})[rows[index].phase]+" · "+(index*.04).toFixed(2)+" 秒";}el("play").textContent=playing?"暂停":"播放";}
+function playback(on){clearInterval(timer);playing=on;if(on)timer=setInterval(()=>{if(index>=rows.length-1){playback(false);return;}index++;display();},40);display();}
+window.addEventListener("message",e=>{if(e.origin===location.origin&&e.data?.view==="arm-ready")display()});
+el("test").onclick=async()=>{try{rows??=await fetch("/return-replay.json").then(r=>r.json());}catch{el("hint").textContent="回放暂时无法载入";return;}
+replay=true;index=0;el("seek").max=rows.length-1;el("controls").hidden=false;el("test").setAttribute("aria-pressed","true");el("live").setAttribute("aria-pressed","false");el("hint").textContent="固定输入为右手前伸 25 厘米、侧移 8 厘米并转腕 40°，再收回。可暂停或拖动进度查看同一帧。";playback(true);};
+el("live").onclick=()=>{replay=false;el("controls").hidden=true;el("test").setAttribute("aria-pressed","false");el("live").setAttribute("aria-pressed","true");el("hint").textContent="校准时按左菜单＋左扳机＋左握把，松开后按左菜单＋右握把启停。";playback(false);};
+el("play").onclick=()=>{if(!playing&&index===rows.length-1)index=0;playback(!playing);};el("seek").oninput=e=>{index=Number(e.target.value);playback(false);};
+</script></html>

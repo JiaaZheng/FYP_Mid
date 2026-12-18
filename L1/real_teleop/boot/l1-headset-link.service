@@ -1,0 +1,9 @@
+[Unit]
+After=start_robot.service
+[Service]
+User=ROBOT_USER
+Environment=XDG_RUNTIME_DIR=/run/l1-headset
+Restart=on-failure
+RestartSec=3
+Environment=PICO_SERIAL=YOUR_PICO_SERIAL
+ExecStart=/home/ROBOT_USER/FYP/l1-headset/L1/.venv/bin/python /home/ROBOT_USER/FYP/l1-headset/L1/real_teleop/headset_link.py
